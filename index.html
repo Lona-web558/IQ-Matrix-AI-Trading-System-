@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IQ Matix - AI Trading Bot</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --secondary: #8b5cf6;
+            --success: #10b981;
+            --danger: #ef4444;
+            --dark: #1e293b;
+            --light: #f8fafc;
+        }
+
+        body {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        .main-container {
+            padding: 2rem 0;
+        }
+
+        .card {
+            border: none;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 1.5rem;
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+        }
+
+        .card-header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            border-radius: 16px 16px 0 0 !important;
+            padding: 1.5rem;
+            font-weight: 600;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            text-align: center;
+            height: 100%;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin: 0.5rem 0;
+        }
+
+        .stat-label {
+            color: #64748b;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .positive { color: var(--success); }
+        .negative { color: var(--danger); }
+
+        .trade-item {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-left: 4px solid var(--primary);
+            transition: background 0.3s ease;
+        }
+
+        .trade-item:hover {
+            background: #e2e8f0;
+        }
+
+        .bot-status {
+            display: inline-block;
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .status-active {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .status-inactive {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn-toggle {
+            padding: 0.75rem 2rem;
+            border-radius: 25px;
+            font-weight: 600;
+            border: none;
+            transition: all 0.3s ease;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, var(--success), #059669);
+            color: white;
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, var(--danger), #dc2626);
+            color: white;
+        }
+
+        .btn-toggle:hover {
+            transform: scale(1.05);
+        }
+
+        .chart-container {
+            height: 250px;
+            background: white;
+            border-radius: 12px;
+            padding: 1rem;
+            position: relative;
+        }
+
+        .pulse {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .settings-input {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            padding: 0.75rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .settings-input:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .activity-log {
+            max-height: 300px;
+            overflow-y: auto;
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 1rem;
+        }
+
+        .log-entry {
+            padding: 0.5rem;
+            margin-bottom: 0.5rem;
+            border-radius: 4px;
+            font-size: 0.875rem;
+        }
+
+        .log-buy { background: #dcfce7; color: #166534; }
+        .log-sell { background: #fee2e2; color: #991b1b; }
+        .log-info { background: #dbeafe; color: #1e40af; }
+    </style>
+</head>
+<body>
+    <div class="container main-container">
+        <!-- Header -->
+        <div class="text-center text-white mb-4">
+            <h1 class="display-4 fw-bold mb-2">
+                <i class="fas fa-robot"></i> IQ Matrix Trading System
+            </h1>
+            <p class="lead">AI-Powered Automated Trading Bot</p>
+        </div>
+
+        <!-- Control Panel -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-sliders-h me-2"></i> Control Panel
+            </div>
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col-md-4 text-center">
+                        <div class="mb-3">
+                            <span class="bot-status" id="botStatus">
+                                <i class="fas fa-circle pulse me-2"></i> INACTIVE
+                            </span>
+                        </div>
+                        <button class="btn btn-toggle btn-start" id="toggleBot" onclick="toggleBot()">
+                            <i class="fas fa-play me-2"></i> Start Trading
+                        </button>
+                    </div>
+                    <div class="col-md-8">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Trading Pair</label>
+                                <select class="form-select settings-input" id="tradingPair">
+                                    <option value="BTC/USD">BTC/USD</option>
+                                    <option value="ETH/USD">ETH/USD</option>
+                                    <option value="AAPL">AAPL</option>
+                                    <option value="TSLA">TSLA</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">Risk Level</label>
+                                <select class="form-select settings-input" id="riskLevel">
+                                    <option value="low">Low Risk</option>
+                                    <option value="medium" selected>Medium Risk</option>
+                                    <option value="high">High Risk</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="row">
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stat-card">
+                    <i class="fas fa-wallet text-primary fa-2x mb-2"></i>
+                    <div class="stat-label">Portfolio Value</div>
+                    <div class="stat-value" id="portfolioValue">$10,000.00</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stat-card">
+                    <i class="fas fa-chart-line text-success fa-2x mb-2"></i>
+                    <div class="stat-label">Total Profit</div>
+                    <div class="stat-value positive" id="totalProfit">+$0.00</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stat-card">
+                    <i class="fas fa-percentage text-info fa-2x mb-2"></i>
+                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-value" id="winRate">0%</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6 mb-3">
+                <div class="stat-card">
+                    <i class="fas fa-exchange-alt text-warning fa-2x mb-2"></i>
+                    <div class="stat-label">Total Trades</div>
+                    <div class="stat-value" id="totalTrades">0</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row">
+            <!-- Recent Trades -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-history me-2"></i> Recent Trades
+                    </div>
+                    <div class="card-body">
+                        <div id="tradesList"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Activity Log -->
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <i class="fas fa-terminal me-2"></i> Activity Log
+                    </div>
+                    <div class="card-body">
+                        <div class="activity-log" id="activityLog"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Performance Chart -->
+        <div class="card">
+            <div class="card-header">
+                <i class="fas fa-chart-area me-2"></i> Performance Chart
+            </div>
+            <div class="card-body">
+                <div class="chart-container">
+                    <canvas id="performanceChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+    <script>
+        // State management
+        let botActive = false;
+        let portfolioValue = 10000;
+        let totalProfit = 0;
+        let trades = [];
+        let winningTrades = 0;
+        let tradingInterval;
+        let performanceData = [10000];
+
+        // Mock API for generating trade signals
+        const mockAPI = {
+            getMarketPrice: function(pair) {
+                const basePrice = {
+                    'BTC/USD': 45000,
+                    'ETH/USD': 2500,
+                    'AAPL': 180,
+                    'TSLA': 250
+                };
+                const volatility = Math.random() * 0.02 - 0.01; // ±1% volatility
+                return basePrice[pair] * (1 + volatility);
+            },
+            
+            generateSignal: function() {
+                const signals = ['BUY', 'SELL', 'HOLD'];
+                const weights = [0.35, 0.35, 0.3]; // Probability distribution
+                const random = Math.random();
+                let cumulative = 0;
+                
+                for (let i = 0; i < signals.length; i++) {
+                    cumulative += weights[i];
+                    if (random < cumulative) return signals[i];
+                }
+                return 'HOLD';
+            },
+            
+            executeTrade: function(signal, pair, price) {
+                const amount = portfolioValue * 0.1; // Trade 10% of portfolio
+                const success = Math.random() > 0.35; // 65% success rate
+                
+                let profit = 0;
+                if (signal === 'BUY' && success) {
+                    profit = amount * (Math.random() * 0.05); // 0-5% gain
+                } else if (signal === 'SELL' && success) {
+                    profit = amount * (Math.random() * 0.04); // 0-4% gain
+                } else if (!success) {
+                    profit = -amount * (Math.random() * 0.03); // 0-3% loss
+                }
+                
+                return { success, profit, amount };
+            }
+        };
+
+        // Toggle bot
+        function toggleBot() {
+            botActive = !botActive;
+            const btn = document.getElementById('toggleBot');
+            const status = document.getElementById('botStatus');
+            
+            if (botActive) {
+                btn.innerHTML = '<i class="fas fa-stop me-2"></i> Stop Trading';
+                btn.className = 'btn btn-toggle btn-stop';
+                status.className = 'bot-status status-active';
+                status.innerHTML = '<i class="fas fa-circle pulse me-2"></i> ACTIVE';
+                addLog('Trading bot activated', 'info');
+                startTrading();
+            } else {
+                btn.innerHTML = '<i class="fas fa-play me-2"></i> Start Trading';
+                btn.className = 'btn btn-toggle btn-start';
+                status.className = 'bot-status status-inactive';
+                status.innerHTML = '<i class="fas fa-circle me-2"></i> INACTIVE';
+                addLog('Trading bot stopped', 'info');
+                stopTrading();
+            }
+        }
+
+        // Start trading loop
+        function startTrading() {
+            tradingInterval = setInterval(() => {
+                if (botActive) {
+                    performTrade();
+                }
+            }, 5000); // Execute trade every 5 seconds
+        }
+
+        // Stop trading loop
+        function stopTrading() {
+            clearInterval(tradingInterval);
+        }
+
+        // Perform a trade
+        function performTrade() {
+            const pair = document.getElementById('tradingPair').value;
+            const signal = mockAPI.generateSignal();
+            
+            if (signal === 'HOLD') {
+                addLog(`Analyzing ${pair}... Signal: HOLD`, 'info');
+                return;
+            }
+            
+            const price = mockAPI.getMarketPrice(pair);
+            const result = mockAPI.executeTrade(signal, pair, price);
+            
+            // Update portfolio
+            portfolioValue += result.profit;
+            totalProfit += result.profit;
+            
+            // Track winning trades
+            if (result.profit > 0) winningTrades++;
+            
+            // Create trade record
+            const trade = {
+                time: new Date().toLocaleTimeString(),
+                pair: pair,
+                signal: signal,
+                price: price.toFixed(2),
+                profit: result.profit.toFixed(2),
+                success: result.profit > 0
+            };
+            
+            trades.unshift(trade);
+            if (trades.length > 10) trades.pop();
+            
+            // Update performance data
+            performanceData.push(portfolioValue);
+            if (performanceData.length > 20) performanceData.shift();
+            
+            // Update UI
+            updateStats();
+            updateTradesList();
+            updateChart();
+            
+            // Add to activity log
+            const logType = trade.success ? 'buy' : 'sell';
+            addLog(`${signal} ${pair} at $${price.toFixed(2)} - ${trade.success ? 'Profit' : 'Loss'}: $${Math.abs(result.profit).toFixed(2)}`, logType);
+        }
+
+        // Update statistics
+        function updateStats() {
+            document.getElementById('portfolioValue').textContent = `$${portfolioValue.toFixed(2)}`;
+            document.getElementById('totalProfit').textContent = `${totalProfit >= 0 ? '+' : ''}$${totalProfit.toFixed(2)}`;
+            document.getElementById('totalProfit').className = `stat-value ${totalProfit >= 0 ? 'positive' : 'negative'}`;
+            
+            const winRate = trades.length > 0 ? (winningTrades / trades.length * 100) : 0;
+            document.getElementById('winRate').textContent = `${winRate.toFixed(1)}%`;
+            document.getElementById('totalTrades').textContent = trades.length;
+        }
+
+        // Update trades list
+        function updateTradesList() {
+            const list = document.getElementById('tradesList');
+            if (trades.length === 0) {
+                list.innerHTML = '<p class="text-muted text-center">No trades yet. Start the bot to begin trading.</p>';
+                return;
+            }
+            
+            list.innerHTML = trades.map(trade => `
+                <div class="trade-item">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>${trade.signal}</strong> ${trade.pair}
+                            <br>
+                            <small class="text-muted">${trade.time} - $${trade.price}</small>
+                        </div>
+                        <div class="text-end">
+                            <strong class="${trade.success ? 'positive' : 'negative'}">
+                                ${trade.success ? '+' : ''}$${trade.profit}
+                            </strong>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Add activity log entry
+        function addLog(message, type) {
+            const log = document.getElementById('activityLog');
+            const time = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+            entry.innerHTML = `<strong>${time}</strong> - ${message}`;
+            log.insertBefore(entry, log.firstChild);
+            
+            // Keep only last 20 entries
+            while (log.children.length > 20) {
+                log.removeChild(log.lastChild);
+            }
+        }
+
+        // Chart setup
+        let chart;
+        function initChart() {
+            const ctx = document.getElementById('performanceChart');
+            chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: performanceData.map((_, i) => i),
+                    datasets: [{
+                        label: 'Portfolio Value',
+                        data: performanceData,
+                        borderColor: '#6366f1',
+                        backgroundColor: 'rgba(99, 102, 241, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: value => '$' + value.toFixed(0)
+                            }
+                        },
+                        x: { display: false }
+                    }
+                }
+            });
+        }
+
+        function updateChart() {
+            chart.data.labels = performanceData.map((_, i) => i);
+            chart.data.datasets[0].data = performanceData;
+            chart.update('none');
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            initChart();
+            updateTradesList();
+            addLog('IQ Matrix Trading System initialized', 'info');
+        });
+    </script>
+</body>
+</html>
